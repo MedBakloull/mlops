@@ -54,16 +54,16 @@ stages:
     params:
       params.yaml:
         train:
-          model_type: RandomForestClassifier
-          n_estimators: 50
-          max_depth: 5
+          model_type: LogisticRegression
+          C: 1.0
+          max_iter: 1000
           random_state: 42
     outs:
     - path: metrics.json
       hash: md5
-      md5: 8afe9d0939801b2bc176e8d9772ceb57
+      md5: 073e4fa7ff9838b3ed89dfc750b64859
       size: 94
     - path: models/model.pkl
       hash: md5
-      md5: c5088f10d52ea0830600be4901367e56
-      size: 136937
+      md5: bb8079b9b3800a4ebf543a6a83785859
+      size: 1887

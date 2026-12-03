@@ -3,7 +3,7 @@ prepare:
   random_state: 42
 
 train:
-  model_type: RandomForestClassifier
-  n_estimators: 50
-  max_depth: 5
+  model_type: LogisticRegression
+  C: 1.0
+  max_iter: 1000
   random_state: 42
