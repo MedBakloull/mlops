@@ -55,7 +55,7 @@ stages:
       params.yaml:
         train:
           model_type: LogisticRegression
-          C: 1.0
+          C: 0.5
           max_iter: 1000
           random_state: 42
     outs:
@@ -65,5 +65,5 @@ stages:
       size: 94
     - path: models/model.pkl
       hash: md5
-      md5: bb8079b9b3800a4ebf543a6a83785859
+      md5: 37a61198126cdfb308cf5f3fb41d4632
       size: 1887
