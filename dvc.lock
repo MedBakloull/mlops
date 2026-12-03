@@ -1,0 +1,69 @@
+schema: '2.0'
+stages:
+  extract:
+    cmd: python src/extract.py
+    deps:
+    - path: src/extract.py
+      hash: md5
+      md5: d65d582783edf11bb8700324ce87e804
+      size: 600
+    outs:
+    - path: data/raw/breast_cancer.csv
+      hash: md5
+      md5: 24d9881fad8cfb3d94f5276d372e422b
+      size: 121955
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/breast_cancer.csv
+      hash: md5
+      md5: 24d9881fad8cfb3d94f5276d372e422b
+      size: 121955
+    - path: src/prepare.py
+      hash: md5
+      md5: dcbd489bc1ce379db26e9656aec8a64a
+      size: 1559
+    params:
+      params.yaml:
+        prepare.random_state: 42
+        prepare.test_size: 0.2
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 09c77617d3066019449ff741c1c8d586
+      size: 68434
+    - path: data/processed/train.csv
+      hash: md5
+      md5: ab52c1e2ad67ae8ee5f456b5897211f1
+      size: 271459
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 09c77617d3066019449ff741c1c8d586
+      size: 68434
+    - path: data/processed/train.csv
+      hash: md5
+      md5: ab52c1e2ad67ae8ee5f456b5897211f1
+      size: 271459
+    - path: src/train.py
+      hash: md5
+      md5: cf043bda831546925256efb2de9b34ea
+      size: 2327
+    params:
+      params.yaml:
+        train:
+          model_type: RandomForestClassifier
+          n_estimators: 50
+          max_depth: 5
+          random_state: 42
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 8afe9d0939801b2bc176e8d9772ceb57
+      size: 94
+    - path: models/model.pkl
+      hash: md5
+      md5: c5088f10d52ea0830600be4901367e56
+      size: 136937
