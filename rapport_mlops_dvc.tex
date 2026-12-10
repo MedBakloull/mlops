@@ -1,0 +1,367 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm, top=2.5cm, bottom=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{parskip}
+
+% Couleur principale du thème (bleu nuit)
+\definecolor{themeBlue}{RGB}{25, 35, 110}
+\definecolor{codeBg}{RGB}{245, 245, 245}
+\definecolor{codeBorder}{RGB}{200, 200, 200}
+\definecolor{termBg}{RGB}{30, 30, 30}
+\definecolor{termFg}{RGB}{230, 230, 230}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=themeBlue,
+    urlcolor=themeBlue
+}
+
+% Style des titres de section
+\titleformat{\section}{\Large\bfseries\color{themeBlue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{themeBlue}}{\thesubsection}{0.7em}{}
+
+% En-tête et pied de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small École Mohammadia d’Ingénieurs — Génie Informatique}
+\fancyhead[R]{\small TP MLOps — Versioning avec DVC}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Style des blocs de code (YAML / Python)
+\lstdefinestyle{codeblock}{
+    backgroundcolor=\color{codeBg},
+    frame=single,
+    rulecolor=\color{codeBorder},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    showstringspaces=false,
+    tabsize=2
+}
+
+% Style des sorties terminal
+\lstdefinestyle{terminal}{
+    backgroundcolor=\color{termBg},
+    basicstyle=\ttfamily\footnotesize\color{termFg},
+    frame=single,
+    rulecolor=\color{termBg},
+    breaklines=true,
+    showstringspaces=false
+}
+
+% Macro pour insérer une capture d'écran (position exacte [H])
+\newcommand{\screenshotbox}[2]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.95\textwidth]{#1}
+        \caption{#2}
+    \end{figure}
+}
+
+\begin{document}
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+    \centering
+    \vspace*{0.5cm}
+
+    \includegraphics[width=0.55\textwidth]{logo.png}\par
+    \vspace{0.8cm}
+
+    {\large\bfseries École Mohammadia d’Ingénieurs\par}
+    \vspace{0.2cm}
+    {\normalsize Département de Génie Informatique\par}
+
+    \vspace{2.5cm}
+    \noindent\rule{\textwidth}{1pt}
+    \vspace{1cm}
+
+    {\huge\bfseries MLOps — Versioning avec DVC\par}
+    \vspace{0.6cm}
+    {\large\bfseries Atelier Pratique : Pipeline reproductible, paramétrage,\\
+    expérimentation et rollback avec Git et DVC\par}
+
+    \vspace{1cm}
+    \noindent\rule{\textwidth}{1pt}
+
+    \vspace{3cm}
+    \begin{minipage}[t]{0.48\textwidth}
+        \raggedright
+        \textbf{Réalisé par :}\\
+        BAKLOUL Mohamed\\
+        HARBAL Salama
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \raggedleft
+        \textbf{Encadré par :}\\
+        Pr. RETBI
+    \end{minipage}
+
+    \vfill
+    {\normalsize Année Universitaire : 2026 - 2027\par}
+\end{titlepage}
+
+% ==================== TABLE DES MATIÈRES ====================
+\tableofcontents
+\newpage
+
+% ==================== SECTION 1 ====================
+\section{Objectifs de l'Atelier MLOps et Architecture Git + DVC}
+
+Dans un projet de Machine Learning, la reproductibilité ne repose pas uniquement sur le code source : elle exige également le suivi des \textbf{jeux de données}, des \textbf{hyperparamètres} et des \textbf{modèles entraînés}. Git étant conçu pour les fichiers texte, le stockage de fichiers binaires volumineux (CSV, modèles \texttt{.pkl}) alourdit rapidement le dépôt et ralentit les opérations.
+
+\subsection{Complémentarité entre Git, DVC et le stockage distant}
+\textbf{DVC (\textit{Data Version Control})} fonctionne en binôme avec \textbf{Git} :
+\begin{itemize}
+    \item \textbf{Git} versionne uniquement les fichiers texte légers : scripts Python (\texttt{src/}), paramètres (\texttt{params.yaml}), définition du pipeline (\texttt{dvc.yaml}), fichier de verrouillage (\texttt{dvc.lock}) et métriques (\texttt{metrics.json}).
+    \item \textbf{DVC} exclut les données et modèles de Git via des fichiers \texttt{.gitignore} générés automatiquement, et enregistre leurs \textbf{empreintes MD5} dans \texttt{dvc.lock}.
+    \item \textbf{Le stockage distant DVC} (\texttt{mlops-dvc-remote}) joue le même rôle pour les données/modèles que GitHub/GitLab pour le code : il stocke les fichiers par adresse de contenu (\texttt{files/md5/...}, sans extension), évitant toute duplication et permettant à n'importe quel collaborateur de récupérer les artefacts exacts via \texttt{dvc pull}.
+\end{itemize}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Outil} & \textbf{Rôle dans le projet} & \textbf{Artefacts suivis} \\
+\midrule
+Git & Versioning du code et des métadonnées & \texttt{src/}, \texttt{params.yaml}, \texttt{dvc.yaml}, \texttt{dvc.lock}, \texttt{metrics.json} \\
+DVC (cache local) & Stockage local par empreinte MD5 & \texttt{.dvc/cache/files/md5/} \\
+DVC (remote) & Sauvegarde distante partagée & \texttt{mlops-dvc-remote/files/md5/} \\
+\bottomrule
+\end{tabular}
+\caption{Répartition des responsabilités entre Git, le cache DVC et le stockage distant}
+\end{table}
+
+% ==================== SECTION 2 ====================
+\section{Étape 1 : Initialisation (Git, DVC et Stockage Distant)}
+
+\subsection{Arborescence et environnement}
+Le projet \texttt{mlops-dvc-tp} a été structuré pour séparer les données brutes (\texttt{data/raw}), les données préparées (\texttt{data/processed}), les modèles (\texttt{models}) et le code source (\texttt{src}). Un environnement virtuel Python 3.11.5 (\texttt{.venv}) a été créé avec \texttt{dvc==3.67.1}, \texttt{pyyaml==6.0.4}, \texttt{scikit-learn}, \texttt{pandas} et \texttt{joblib}.
+
+\subsection{Activation de Git, DVC et déclaration du remote}
+Un dossier externe \texttt{mlops-dvc-remote} simule le stockage distant (équivalent à AWS S3 ou Google Drive). Les commandes exécutées sont :
+\begin{itemize}
+    \item \texttt{git init} et \texttt{dvc init} : initialisation des dépôts Git et DVC ;
+    \item \texttt{dvc remote add -d local\_remote ..\textbackslash mlops-dvc-remote} : déclaration du stockage distant par défaut dans \texttt{.dvc/config} ;
+    \item \texttt{git add .gitignore requirements.txt .dvc .dvcignore} puis \texttt{git commit} : validation de l'état initial.
+\end{itemize}
+Sur GitHub et GitLab, les dossiers \texttt{data/raw/}, \texttt{data/processed/} et \texttt{models/} n'apparaissent qu'avec leur \texttt{.gitignore} : les fichiers CSV et \texttt{.pkl} restent exclus de Git et gérés par DVC (figure~1).
+
+\screenshotbox{fig1_init.png}{Initialisation de Git, DVC et vérification du stockage distant (\texttt{dvc remote list})}
+
+% ==================== SECTION 3 ====================
+\section{Étape 2 : Paramétrage (\texttt{params.yaml})}
+
+Tous les hyperparamètres de découpage des données et d'entraînement sont centralisés dans \texttt{params.yaml} :
+\begin{itemize}
+    \item \texttt{prepare.test\_size} (0.2) : réserve 20\,\% des données pour le test (114 lignes) et 80\,\% pour l'entraînement (455 lignes) ;
+    \item \texttt{prepare.random\_state} (42) : fixe la graine aléatoire pour un découpage reproductible ;
+    \item \texttt{train.model\_type}, \texttt{n\_estimators}, \texttt{max\_depth}, \texttt{random\_state} : contrôlent l'algorithme et ses hyperparamètres sans modifier le code Python.
+\end{itemize}
+
+\screenshotbox{code_params.png}{Configuration initiale v1.0 dans \texttt{params.yaml}}
+
+% ==================== SECTION 4 ====================
+\section{Étape 3 : Modularisation}
+
+Le traitement est découpé en trois scripts Python indépendants dans \texttt{src/}. Cette séparation permet à DVC de mettre en cache chaque étape individuellement :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Script} & \textbf{Rôle} & \textbf{Entrées / Sorties} \\
+\midrule
+\texttt{src/extract.py} & Chargement du jeu \textit{Breast Cancer} (\texttt{sklearn}) & Sortie : \texttt{data/raw/breast\_cancer.csv} (569 $\times$ 31) \\
+\texttt{src/prepare.py} & Split stratifié (80/20) et \texttt{StandardScaler} & Sorties : \texttt{train.csv} (455), \texttt{test.csv} (114) \\
+\texttt{src/train.py} & Entraînement, sauvegarde modèle et métriques & Sorties : \texttt{models/model.pkl}, \texttt{metrics.json} \\
+\bottomrule
+\end{tabular}
+\caption{Architecture modulaire des trois scripts du pipeline}
+\end{table}
+
+\subsection{Détails techniques d'implémentation}
+\begin{itemize}
+    \item \textbf{Extraction (\texttt{src/extract.py}) :} appelle \texttt{load\_breast\_cancer(as\_frame=True)} (30 variables numériques + cible binaire \texttt{target}), générant 569 observations dans \texttt{data/raw/breast\_cancer.csv}.
+    \item \textbf{Préparation (\texttt{src/prepare.py}) :} applique un découpage stratifié \texttt{train\_test\_split(..., stratify=y)} (455 lignes d'entraînement, 114 de test) afin de conserver la même distribution de classes. Le \texttt{StandardScaler} est ajusté uniquement sur \texttt{X\_train} (\texttt{fit\_transform}) puis appliqué à \texttt{X\_test} (\texttt{transform}) pour éviter toute fuite de données (\textit{data leakage}).
+    \item \textbf{Entraînement (\texttt{src/train.py}) :} instancie dynamiquement \texttt{RandomForestClassifier} ou \texttt{LogisticRegression} via \texttt{build\_model()}, sérialise le modèle avec \texttt{joblib.dump} dans \texttt{models/model.pkl} et exporte \texttt{accuracy}, \texttt{precision}, \texttt{recall} et \texttt{f1\_score} dans \texttt{metrics.json}.
+\end{itemize}
+
+% ==================== SECTION 5 ====================
+\section{Étape 4 : Pipeline DVC (\texttt{dvc.yaml}) et Version \texttt{v1.0}}
+
+\subsection{Déclaration du graphe de dépendances (DAG)}
+Le pipeline est déclaré dans \texttt{dvc.yaml} en reliant chaque étape à ses dépendances (\texttt{deps}), paramètres (\texttt{params}), sorties (\texttt{outs}) et métriques (\texttt{metrics.json} avec \texttt{cache: false} pour un suivi direct par Git).
+
+\screenshotbox{code_dvc_yaml.png}{Déclaration du pipeline dans \texttt{dvc.yaml}}
+
+\subsection{Exécution via \texttt{dvc repro}, \texttt{dvc.lock} et tag \texttt{v1.0}}
+L'exécution de \texttt{dvc repro} lance les trois étapes dans l'ordre et génère \texttt{dvc.lock}, qui enregistre pour chaque étape :
+\begin{itemize}
+    \item \texttt{cmd} : la commande exécutée ;
+    \item \texttt{deps} et \texttt{outs} : le chemin, l'empreinte \textbf{MD5} et la taille en octets de chaque fichier d'entrée/sortie ;
+    \item \texttt{params} : les valeurs exactes lues depuis \texttt{params.yaml}.
+\end{itemize}
+La version \texttt{v1.0} obtient \texttt{accuracy = 0.9561} (\texttt{RandomForestClassifier}). L'état est ensuite commité (\texttt{e7dabb3}), tagué \texttt{v1.0}, puis envoyé vers \texttt{mlops-dvc-remote} via \texttt{dvc push} : 4 artefacts (\texttt{breast\_cancer.csv}, \texttt{train.csv}, \texttt{test.csv}, \texttt{model.pkl}) sont stockés par adresse de contenu (\texttt{files/md5/...}, sans extension).
+
+\screenshotbox{fig2_dag_v1.png}{Exécution du pipeline \texttt{v1.0} (\texttt{dvc repro} et \texttt{dvc dag})}
+
+% ==================== SECTION 6 ====================
+\section{Étape 5 : Expérimentation et Version \texttt{v2.0}}
+
+Pour l'expérimentation \texttt{v2.0}, seule la section \texttt{train} de \texttt{params.yaml} a été modifiée afin de tester \texttt{LogisticRegression} (\texttt{C: 1.0}, \texttt{max\_iter: 1000}, \texttt{random\_state: 42}).
+\begin{itemize}
+    \item \textbf{Cache par étape :} lors de \texttt{dvc repro}, DVC compare les empreintes actuelles à \texttt{dvc.lock}, détecte que \texttt{extract} et \texttt{prepare} sont inchangés, les \textbf{ignore}, et ne ré-exécute que \texttt{train}.
+    \item \textbf{Transfert incrémental :} \texttt{dvc push} n'envoie que \textbf{1} nouveau fichier (\texttt{models/model.pkl} de \texttt{v2.0}), les 3 fichiers CSV étant déjà présents dans \texttt{mlops-dvc-remote}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{v1.0 (RandomForest)} & \textbf{v2.0 (LogisticRegression)} & \textbf{Évolution} \\
+\midrule
+\texttt{accuracy}  & 0.9561 & 0.9825 & +0.0264 \\
+\texttt{precision} & 0.9589 & 0.9861 & +0.0272 \\
+\texttt{recall}    & 0.9722 & 0.9861 & +0.0139 \\
+\texttt{f1\_score} & 0.9655 & 0.9861 & +0.0206 \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des métriques via \texttt{dvc metrics diff v1.0}}
+\end{table}
+
+La version \texttt{v2.0} est ensuite commitée sur \texttt{master} (\texttt{710ead5}), taguée \texttt{v2.0}, poussée vers \texttt{mlops-dvc-remote} (\texttt{dvc push}), ainsi que vers GitHub et GitLab.
+
+\screenshotbox{fig3_exp_v2.png}{Comparaison des paramètres et métriques entre \texttt{v1.0} et \texttt{v2.0} (\texttt{dvc params diff} / \texttt{dvc metrics diff})}
+
+% ==================== SECTION 7 ====================
+\section{Étape 6 : Rollback vers \texttt{v1.0} et Vérification}
+
+Pour revenir exactement à l'état \texttt{v1.0} (code, données et modèle), on bascule d'abord le tag Git (\texttt{git checkout v1.0}) puis on synchronise les artefacts DVC (\texttt{dvc checkout}).
+
+\subsection{Fonctionnement interne du rollback}
+\begin{enumerate}
+    \item \texttt{git checkout v1.0} restaure les fichiers texte du commit \texttt{e7dabb3}, notamment \texttt{dvc.lock} qui contient les empreintes MD5 de \texttt{v1.0}.
+    \item \texttt{dvc checkout} lit ces empreintes MD5 dans \texttt{dvc.lock} et restaure instantanément \texttt{models/model.pkl} (\texttt{RandomForestClassifier}, \texttt{n\_estimators=50}, \texttt{max\_depth=5}) depuis \texttt{.dvc/cache/files/md5/} \textbf{sans ré-exécuter} \texttt{dvc repro} ni ré-entraîner le modèle. (Sur un clone neuf sans cache local, \texttt{dvc pull} télécharge ces mêmes fichiers depuis \texttt{mlops-dvc-remote}.)
+    \item \texttt{dvc status} confirme \textit{« Data and pipelines are up to date »} et la ré-évaluation du modèle restauré sur \texttt{test.csv} reproduit exactement \texttt{accuracy = 0.9561}.
+\end{enumerate}
+
+\screenshotbox{fig4_rollback.png}{Vérification du rollback vers \texttt{v1.0} (\texttt{dvc checkout}, \texttt{dvc metrics show}, \texttt{dvc status})}
+
+% ==================== SECTION 8 : MINIO ====================
+\section{Amélioration : Stockage Distant sur MinIO (S3)}
+
+\subsection{Pourquoi remplacer le dossier local par MinIO ?}
+Le dossier local (\texttt{../../mlops-dvc-remote}) permet de découvrir DVC sur un seul poste, mais ne joue pas le rôle d'un véritable stockage distant partagé. Six raisons justifient le passage à \textbf{MinIO} (stockage objet compatible Amazon S3) :
+\begin{enumerate}
+    \item \textbf{Source unique partagée par l'équipe :} avec un dossier local, un coéquipier qui exécute \texttt{git pull} reçoit les empreintes \texttt{dvc.lock}, mais \texttt{dvc pull} échoue (\textit{missing files}). Avec MinIO, chaque poste se connecte au même bucket via le réseau (\texttt{http://<IP>:9000}).
+    \item \textbf{Compatibilité production (API S3) :} MinIO expose l'API S3 standard (identique à AWS S3 ou Google Cloud Storage). Passer en production ne demande qu'un changement d'URL dans \texttt{.dvc/config}.
+    \item \textbf{Séparation du poste de travail :} les données ne résident plus sur le même disque que le cache local.
+    \item \textbf{Accès contrôlé :} authentification par \texttt{access\_key\_id} et \texttt{secret\_access\_key} stockés hors de Git dans \texttt{.dvc/config.local}.
+    \item \textbf{Automatisation CI/CD :} un serveur GitLab CI peut exécuter \texttt{dvc pull} depuis MinIO/S3, ce qui est impossible sur un dossier local d'étudiant.
+    \item \textbf{Visibilité :} la console web (\texttt{localhost:9001}) affiche les buckets, les objets et leur taille.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Critère} & \textbf{Dossier local (avant)} & \textbf{MinIO (après)} \\
+\midrule
+Protocole & Copie de fichiers & API S3 (compatible Amazon S3) \\
+Partage en équipe & Impossible (1 seul PC) & Réseau (\texttt{http://<IP>:9000}) \\
+Identifiants & Aucun & Clé d'accès / secrète dans \texttt{.dvc/config.local} \\
+Visualisation & Explorateur de fichiers & Console web (\texttt{localhost:9001}) \\
+Passage en production & À refaire & Changer uniquement l'adresse S3 \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison entre le stockage local et MinIO (S3)}
+\end{table}
+
+\subsection{Déploiement de MinIO, création du bucket et configuration DVC}
+MinIO est lancé via Docker (\texttt{docker compose up -d}) avec l'image communautaire maintenue \texttt{pgsty/minio:latest} (port \texttt{9000} pour l'API S3, port \texttt{9001} pour la console web). Le script \texttt{scripts/create\_bucket.py} (\texttt{boto3}) crée le bucket \texttt{dvc-store}, puis DVC est configuré :
+\begin{itemize}
+    \item \texttt{.dvc/config} (versionné) : \texttt{url = s3://dvc-store/mlops} et \texttt{endpointurl = http://localhost:9000} ;
+    \item \texttt{.dvc/config.local} (ignoré par Git) : identifiants \texttt{access\_key\_id} et \texttt{secret\_access\_key}.
+\end{itemize}
+Deux versions (\texttt{v1.0-minio} en RandomForest avec \texttt{0,9561} d'accuracy, et \texttt{v2.0-minio} en régression logistique avec \texttt{0,9825}) ont été poussées sur la branche \texttt{minio-remote}. Dans le bucket, les fichiers sont rangés par empreinte MD5 et dédupliqués automatiquement.
+
+\subsection{Problèmes rencontrés et corrections}
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{N°} & \textbf{Symptôme} & \textbf{Cause} & \textbf{Correction} \\
+\midrule
+1 & \textit{missing files} sur anciens tags & Fichiers restés sur un seul PC & Versions recréées et poussées dans MinIO \\
+2 & Échec de \texttt{python -m venv} & Python Microsoft Store / disque plein & \texttt{pip --user} et \texttt{python -m dvc} \\
+3 & Image \texttt{minio/minio} introuvable & Image officielle retirée de Docker Hub & Fork maintenu \texttt{pgsty/minio} \\
+4 & Deux tags identiques & \texttt{params.yaml} non enregistré & Tags supprimés, édition vérifiée \\
+5 & 4 objets affichés au lieu de 6 & Statistiques console recalculées en différé & Lecture de l'explorateur du bucket \\
+\bottomrule
+\end{tabular}
+\caption{Problèmes rencontrés lors du passage à MinIO et corrections apportées}
+\end{table}
+
+\subsection{Preuve de restauration complète depuis MinIO et limites}
+Après suppression complète du cache local (\texttt{.dvc/cache}), des trois CSV et de \texttt{models/model.pkl}, l'exécution de \texttt{git checkout v1.0-minio} suivie de \texttt{dvc pull} a récupéré les \textbf{4 fichiers} depuis MinIO et restauré exactement \texttt{accuracy = 0,9561} (\texttt{dvc status} : \textit{« Data and pipelines are up to date »}).
+
+Les principales limites identifiées pour un passage en production sont : l'hébergement sur un seul PC personnel, l'utilisation du compte \textit{root} MinIO, la liaison HTTP non chiffrée (HTTPS requis sur réseau partagé) et la reproductibilité inter-machines (nécessitant de figer les versions dans \texttt{requirements.txt}).
+
+% ==================== SECTION 9 ====================
+\section{Synthèse des Commandes DVC et Conclusion}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Commande} & \textbf{Rôle} \\
+\midrule
+\texttt{dvc init} & Initialise DVC dans le dépôt Git \\
+\texttt{dvc remote add -d ...} & Configure le stockage distant par défaut \\
+\texttt{dvc repro} & Exécute le pipeline en ignorant les étapes inchangées \\
+\texttt{dvc dag} & Affiche le graphe de dépendances du pipeline \\
+\texttt{dvc push} / \texttt{dvc pull} & Envoie ou télécharge les données/modèles avec le remote \\
+\texttt{dvc checkout} & Synchronise les fichiers locaux avec \texttt{dvc.lock} \\
+\texttt{dvc metrics diff} / \texttt{params diff} & Compare métriques et paramètres entre versions \\
+\texttt{dvc status} & Vérifie la cohérence entre le workspace et \texttt{dvc.lock} \\
+\bottomrule
+\end{tabular}
+\caption{Récapitulatif des commandes DVC utilisées dans l'atelier}
+\end{table}
+
+L'association de \textbf{Git} et \textbf{DVC} permet d'industrialiser le cycle de vie d'un modèle de Machine Learning : les données et modèles sont stockés hors de Git tout en restant strictement versionnés par empreinte MD5, les expérimentations sont rapides grâce au cache par étape de \texttt{dvc repro}, et le retour arrière (\textit{rollback}) vers n'importe quelle version antérieure est immédiat et vérifiable.
+
+\newpage
+\appendix
+\section{Code source des scripts du pipeline}
+
+\subsection{\texttt{src/extract.py}}
+\screenshotbox{code_extract.png}{Code source de \texttt{src/extract.py}}
+
+\subsection{\texttt{src/prepare.py}}
+\screenshotbox{code_prepare1.png}{Code source de \texttt{src/prepare.py} (partie 1)}
+\screenshotbox{code_prepare2.png}{Code source de \texttt{src/prepare.py} (partie 2)}
+
+\subsection{\texttt{src/train.py}}
+\screenshotbox{code_train1.png}{Code source de \texttt{src/train.py} (partie 1)}
+\screenshotbox{code_train2.png}{Code source de \texttt{src/train.py} (partie 2)}
+
+\end{document}
