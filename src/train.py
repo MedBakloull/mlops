@@ -107,7 +107,11 @@ def main() -> None:
         mlflow.log_metrics(metrics)
         mlflow.log_artifact(str(model_path), artifact_path="model")
         mlflow.log_artifact("metrics.json")
-        mlflow.sklearn.log_model(model, name="sklearn_model")
+        mlflow.sklearn.log_model(
+            model,
+            name="sklearn_model",
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
+        )
 
     print(
         f"Saved model to {model_path}, metrics to metrics.json: {metrics} "
