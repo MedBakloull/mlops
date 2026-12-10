@@ -49,21 +49,21 @@ stages:
       size: 271459
     - path: src/train.py
       hash: md5
-      md5: cf043bda831546925256efb2de9b34ea
-      size: 2327
+      md5: fc7be620cdec751490eefa6d8c10580a
+      size: 4167
     params:
       params.yaml:
         train:
           model_type: LogisticRegression
-          C: 0.5
+          C: 0.1
           max_iter: 1000
           random_state: 42
     outs:
     - path: metrics.json
       hash: md5
-      md5: 073e4fa7ff9838b3ed89dfc750b64859
+      md5: 9b2d9b54dd15d4cdc15d57766fd392ef
       size: 94
     - path: models/model.pkl
       hash: md5
-      md5: 37a61198126cdfb308cf5f3fb41d4632
+      md5: e8dc49026cc360a27dc2837f45646528
       size: 1887
