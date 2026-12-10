@@ -11,7 +11,7 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     dataset = load_breast_cancer(as_frame=True)
-    df = dataset.frame.sample(frac=0.4, random_state=42)
+    df = dataset.frame
     df.to_csv(output_path, index=False)
     print(f"Extracted {len(df)} rows and {len(df.columns)} columns to {output_path}")
 
